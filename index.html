@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AzTU Karyera Radarı | Karyera və Məşğulluq Mərkəzi</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="radar_data.js"></script>
+  <style>
+    :root {
+      --navy: #0B2545;
+      --navy-light: #134074;
+      --accent: #0077B6;
+      --accent-soft: #E0F2FE;
+      --emerald: #059669;
+      --emerald-soft: #D1FAE5;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --bg: #F4F6F9;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+      color: #fff;
+      padding: 20px 24px 0;
+      box-shadow: 0 4px 16px rgba(11, 37, 69, 0.18);
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .logo-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      padding: 6px 12px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+    }
+    .logo-img {
+      height: 44px;
+      width: auto;
+      max-width: 120px;
+      object-fit: contain;
+      display: block;
+    }
+    .logo-divider {
+      width: 1px;
+      height: 32px;
+      background: #CBD5E1;
+    }
+    .logo-fallback {
+      display: none;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--navy);
+      padding: 0 4px;
+    }
+    .brand h1 {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+    .brand p {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.8);
+    }
+    .meta-pills {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .meta-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .meta-pill strong { color: #7DD3FC; }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.78);
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+    .tab-btn.active {
+      color: #fff;
+      border-bottom-color: #38BDF8;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 8px 8px 0 0;
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1280px;
+      margin: 24px auto 48px;
+      padding: 0 20px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-top: 6px;
+      letter-spacing: -0.5px;
+    }
+    .kpi-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .kpi-card.emerald .kpi-value { color: var(--emerald); }
+    .kpi-card.accent .kpi-value { color: var(--accent); }
+
+    /* Filter Bar */
+    .filter-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .search-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .search-input {
+      flex: 1 1 280px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .select-control {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+    .toggle-pill input { display: none; }
+    .toggle-pill.checked-emerald {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: #065F46;
+    }
+    .toggle-pill.checked-amber {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: #92400E;
+    }
+
+    .faculty-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fac-pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .fac-pill:hover { border-color: var(--accent); color: var(--accent); }
+    .fac-pill.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+
+    .results-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .reset-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .reset-btn:hover { text-decoration: underline; }
+
+    /* Vacancy Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
+    }
+    .job-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .job-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    }
+    .job-card.intern-card {
+      border-top: 3px solid var(--emerald);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .badge-status {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+    }
+    .badge-intern { background: var(--emerald-soft); color: #065F46; }
+    .badge-regular { background: var(--accent-soft); color: #075985; }
+    .source-tag {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .job-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.35;
+      margin-top: 4px;
+    }
+    .job-company {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #334155;
+      margin-top: 4px;
+    }
+    .job-faculty {
+      font-size: 12.5px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .salary-block {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+    .salary-main { font-weight: 700; color: var(--text); }
+    .salary-main.disclosed { color: var(--emerald); }
+    .salary-bench { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .skill-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .skill-chip {
+      background: #EEF2FF;
+      color: #3730A3;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid #F1F5F9;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .apply-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--navy);
+      color: #fff;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 7px;
+      transition: background 0.15s;
+    }
+    .apply-btn:hover { background: var(--accent); }
+
+    .load-more-wrap {
+      text-align: center;
+      margin-top: 24px;
+    }
+    .load-more-btn {
+      background: #fff;
+      border: 1px solid var(--navy);
+      color: var(--navy);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 10px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .load-more-btn:hover { background: var(--navy); color: #fff; }
+
+    /* Analytics Panels (Deans & Rector) */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .section-header h2 { font-size: 19px; color: var(--navy); }
+    .section-header p { font-size: 13.5px; color: var(--muted); }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .panel-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .panel-card h3 {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 4px;
+    }
+    .panel-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .chart-wrap {
+      position: relative;
+      height: 340px;
+      width: 100%;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: #F8FAFC;
+      font-weight: 700;
+      color: var(--navy);
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    tr:hover td { background: #F8FAFC; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12.5px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+
+    @media (max-width: 640px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      .cards-grid { grid-template-columns: 1fr; }
+      .logo-img { height: 36px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="top-bar">
+      <div class="brand">
+        <div class="logo-lockup">
+          <img
+            class="logo-img"
+            src="https://commons.wikimedia.org/wiki/Special:FilePath/AzTU-logo-vertical.png"
+            alt="Azərbaycan Texniki Universiteti"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';"
+          />
+          <span class="logo-fallback">AzTU</span>
+          <span class="logo-divider"></span>
+          <img
+            class="logo-img"
+            src="https://aztu.edu.az/sdg/wp-content/uploads/2025/03/center1.png"
+            alt="AzTU Karyera və Məşğulluq Mərkəzi"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';"
+          />
+          <span class="logo-fallback">KMM</span>
+        </div>
+        <div>
+          <h1>AzTU Karyera Radarı</h1>
+          <p>Azərbaycan Texniki Universiteti · Karyera və Məşğulluq Mərkəzi</p>
+        </div>
+      </div>
+      <div class="meta-pills">
+        <span class="meta-pill">Son yenilənmə: <strong id="meta-updated">—</strong></span>
+        <span class="meta-pill">Aktiv AzTU vakansiyası: <strong id="meta-total">—</strong></span>
+        <span class="meta-pill">Təcrübə / Junior: <strong id="meta-intern">—</strong></span>
+      </div>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="students">🎓 Tələbə və Məzunlar</button>
+      <button class="tab-btn" data-tab="academic">🏛️ Akademik Heyət və Dekanlıq</button>
+      <button class="tab-btn" data-tab="executive">📊 Rəhbərlik İcmalı (Rektorluq)</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ===================== TAB 1: STUDENTS & ALUMNI ===================== -->
+  <section id="tab-students" class="tab-panel active">
+    <div class="filter-box">
+      <div class="search-row">
+        <input id="search-input" class="search-input" type="text" placeholder="Vəzifə, şirkət və ya bacarıq axtar (məs: SQL, AutoCAD, SOCAR, təcrübəçi)..." />
+        <select id="source-filter" class="select-control">
+          <option value="ALL">Bütün portallar</option>
+          <option value="SmartJob">SmartJob.az</option>
+          <option value="Boss.az">Boss.az</option>
+          <option value="JobSearch">JobSearch.az</option>
+        </select>
+        <label class="toggle-pill" id="intern-toggle-lbl">
+          <input type="checkbox" id="intern-only" />
+          🟢 Yalnız Təcrübə / Junior
+        </label>
+        <label class="toggle-pill" id="salary-toggle-lbl">
+          <input type="checkbox" id="salary-only" />
+          💰 Əməkhaqqı göstərilənlər
+        </label>
+      </div>
+      <div class="faculty-pills" id="faculty-pills"></div>
+    </div>
+
+    <div class="results-bar">
+      <div id="results-count">Yüklənir...</div>
+      <button class="reset-btn" id="reset-filters">Filtrləri sıfırla</button>
+    </div>
+
+    <div class="cards-grid" id="cards-grid"></div>
+
+    <div class="load-more-wrap">
+      <button class="load-more-btn" id="load-more-btn" style="display:none;">Daha çox vakansiya göstər</button>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 2: ACADEMIC STAFF & DEANS ===================== -->
+  <section id="tab-academic" class="tab-panel">
+    <div class="section-header">
+      <div>
+        <h2>Fakültələr üzrə Əmək Bazarı Tələbləri</h2>
+        <p>Fakültə seçərək əmək bazarında həmin istiqamət üzrə ən çox tələb olunan bacarıqları və aktiv işəgötürənləri izləyin.</p>
+      </div>
+      <select id="academic-faculty-select" class="select-control" style="min-width: 320px; font-weight: 600;"></select>
+    </div>
+
+    <div class="kpi-grid" id="academic-kpis"></div>
+
+    <div class="charts-grid">
+      <div class="panel-card">
+        <h3>Ən Çox Tələb Olunan Bacarıqlar və Dillər</h3>
+        <div class="panel-sub">Seçilmiş fakültə üzrə vakansiya mətnlərində qeyd olunan texniki bacarıqlar və dil tələbləri</div>
+        <div class="chart-wrap"><canvas id="chart-skills"></canvas></div>
+      </div>
+      <div class="panel-card">
+        <h3>Ən Aktiv İşəgötürən Şirkətlər</h3>
+        <div class="panel-sub">Təcrübə proqramı və fakültə əməkdaşlığı üçün əsas potensial tərəfdaşlar (anonim elanlar xaric)</div>
+        <div class="chart-wrap"><canvas id="chart-employers"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <h3>5 Rəsmi Fakültə üzrə Bazar Göstəriciləri Matrisi</h3>
+      <div class="panel-sub">Fakültələrarası müqayisəli göstəricilər (median və IQR əməkhaqqı qeyd olunan elanlar əsasında hesablanmışdır)</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>AzTU Fakültəsi</th>
+              <th class="num">Aktiv Vakansiya</th>
+              <th class="num">Təcrübə / Junior</th>
+              <th class="num">Median Əməkhaqqı</th>
+              <th class="num">Tipik Aralıq (IQR)</th>
+              <th>Əsas Tələb Olunan Bacarıqlar</th>
+            </tr>
+          </thead>
+          <tbody id="faculty-matrix-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 3: RECTOR / EXECUTIVE ===================== -->
+  <section id="tab-executive" class="tab-panel">
+    <div class="section-header">
+      <div>
+        <h2>Rəhbərlik İcmalı — Əmək Bazarı Təhlili</h2>
+        <p>Azərbaycanın 3 aparıcı iş portalından (SmartJob.az, JobSearch.az, Boss.az) avtomatik toplanmış və dublikatlardan təmizlənmiş məlumatlar.</p>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="exec-kpis"></div>
+
+    <div class="charts-grid">
+      <div class="panel-card">
+        <h3>Fakültələr üzrə Vakansiya Bölgüsü</h3>
+        <div class="panel-sub">AzTU-nun 5 rəsmi fakültəsi üzrə aktiv əmək bazarı tələbi</div>
+        <div class="chart-wrap"><canvas id="chart-exec-fac"></canvas></div>
+      </div>
+      <div class="panel-card">
+        <h3>Fakültələr üzrə Median Əməkhaqqı (AZN)</h3>
+        <div class="panel-sub">Əməkhaqqı qeyd olunan vakansiyalar əsasında sektor medianı</div>
+        <div class="chart-wrap"><canvas id="chart-exec-salary"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <h3>Korporativ Əməkdaşlıq üçün Top 12 İşəgötürən</h3>
+      <div class="panel-sub">AzTU ixtisasları üzrə ən yüksək işə qəbul aktivliyi göstərən şirkətlər (anonim "Company" elanları çıxılmaqla)</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Şirkət</th>
+              <th class="num">AzTU Vakansiyası</th>
+              <th class="num">Təcrübə / Junior</th>
+              <th>Əsas Fakültə İstiqaməti</th>
+            </tr>
+          </thead>
+          <tbody id="mou-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  AzTU Karyera Radarı · Azərbaycan Texniki Universiteti Karyera və Məşğulluq Mərkəzi · Məlumat mənbələri: SmartJob.az, JobSearch.az, Boss.az
+</footer>
+
+<script>
+(function () {
+  const DATA = window.AZTU_RADAR_DATA;
+  if (!DATA) {
+    document.body.innerHTML = '<div style="padding:40px;font-family:sans-serif;"><h2>Məlumat faylı tapılmadı (radar_data.js)</h2><p>Zəhmət olmasa <code>radar_data.js</code> faylının <code>index.html</code> ilə eyni qovluqda olduğundan əmin olun.</p></div>';
+    return;
+  }
+
+  const vacancies = DATA.vacancies || [];
+  const facStats = DATA.faculty_stats || [];
+  const meta = DATA.meta || {};
+
+  // Populate Header Meta
+  document.getElementById('meta-updated').textContent = meta.updated_at || '—';
+  document.getElementById('meta-total').textContent = (meta.total_aztu || vacancies.length).toLocaleString('en-US');
+  document.getElementById('meta-intern').textContent = (meta.total_intern || 0).toLocaleString('en-US');
+
+  // Escape helper
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fmtNum(n) {
+    return (n === null || n === undefined || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US');
+  }
+
+  // Wrap long labels cleanly across multiple lines for Chart.js horizontal bar charts
+  function wrapLabel(text, maxChars = 24) {
+    const words = String(text || '').split(/\s+/);
+    const lines = [];
+    let current = '';
+    words.forEach(w => {
+      if (!current) {
+        current = w;
+      } else if ((current + ' ' + w).length <= maxChars) {
+        current += ' ' + w;
+      } else {
+        lines.push(current);
+        current = w;
+      }
+    });
+    if (current) lines.push(current);
+    return lines.length > 1 ? lines : lines[0];
+  }
+
+  // Rejoin wrapped label array cleanly in tooltips
+  function formatTooltipTitle(items) {
+    if (!items || !items.length) return '';
+    const raw = items[0].label;
+    return Array.isArray(raw) ? raw.join(' ') : String(raw).replace(/,/g, ' ');
+  }
+
+  // ===================== TAB SWITCHING =====================
+  let execRendered = false;
+  let academicRendered = false;
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'academic' && !academicRendered) {
+        initAcademicTab();
+        academicRendered = true;
+      }
+      if (btn.dataset.tab === 'executive' && !execRendered) {
+        initExecutiveTab();
+        execRendered = true;
+      }
+    });
+  });
+
+  // ===================== TAB 1: STUDENTS =====================
+  const state = {
+    faculty: 'ALL',
+    source: 'ALL',
+    search: '',
+    internOnly: false,
+    salaryOnly: false,
+    limit: 24
+  };
+
+  const facNames = facStats.map(f => f.faculty);
+  const pillsWrap = document.getElementById('faculty-pills');
+
+  function renderFacultyPills() {
+    const allCount = vacancies.length;
+    let html = `<button class="fac-pill ${state.faculty === 'ALL' ? 'active' : ''}" data-fac="ALL">Hamısı (${allCount})</button>`;
+    facStats.forEach(f => {
+      html += `<button class="fac-pill ${state.faculty === f.faculty ? 'active' : ''}" data-fac="${esc(f.faculty)}">${esc(f.faculty)} (${f.total})</button>`;
+    });
+    pillsWrap.innerHTML = html;
+    pillsWrap.querySelectorAll('.fac-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.faculty = btn.dataset.fac;
+        state.limit = 24;
+        renderFacultyPills();
+        renderCards();
+      });
+    });
+  }
+
+  function getFilteredVacancies() {
+    const q = state.search.trim().toLowerCase();
+    return vacancies.filter(v => {
+      if (state.faculty !== 'ALL' && v.primary_faculty !== state.faculty) return false;
+      if (state.source !== 'ALL' && v.source !== state.source) return false;
+      if (state.internOnly && !v.is_intern_junior) return false;
+      if (state.salaryOnly && !v.has_salary) return false;
+      if (q) {
+        const hay = `${v.title} ${v.company} ${v.badges} ${v.primary_faculty} ${v.city}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderCards() {
+    const list = getFilteredVacancies();
+    const grid = document.getElementById('cards-grid');
+    const countEl = document.getElementById('results-count');
+    const loadBtn = document.getElementById('load-more-btn');
+
+    countEl.innerHTML = `Göstərilir: <strong>${Math.min(state.limit, list.length)}</strong> / <strong>${list.length}</strong> vakansiya`;
+
+    if (list.length === 0) {
+      grid.innerHTML = `<div class="empty-state"><strong>Uyğun vakansiya tapılmadı.</strong><br/>Axtarış sözünü və ya filtrləri dəyişdirərək yenidən yoxlayın.</div>`;
+      loadBtn.style.display = 'none';
+      return;
+    }
+
+    const slice = list.slice(0, state.limit);
+    grid.innerHTML = slice.map(v => {
+      const badgeHtml = v.is_intern_junior
+        ? `<span class="badge-status badge-intern">🟢 TƏCRÜBƏ / JUNIOR</span>`
+        : `<span class="badge-status badge-regular">💼 VAKANSİYA</span>`;
+
+      const salaryHtml = v.has_salary
+        ? `<div class="salary-main disclosed">💰 ${esc(v.salary_text)}</div>`
+        : `<div class="salary-main">💰 Razılaşma yolu ilə</div><div class="salary-bench">📊 ${esc(v.market_benchmark)}</div>`;
+
+      const skills = (v.badges || '').split(',').map(s => s.trim()).filter(Boolean);
+      const skillsHtml = skills.length
+        ? `<div class="skill-tags">${skills.map(s => `<span class="skill-chip">${esc(s)}</span>`).join('')}</div>`
+        : '';
+
+      const dateInfo = v.deadline
+        ? `Son tarix: ${esc(v.deadline)}`
+        : (v.posted_date ? `Tarix: ${esc(v.posted_date)}` : '');
+
+      return `
+        <article class="job-card ${v.is_intern_junior ? 'intern-card' : ''}">
+          <div>
+            <div class="card-top">
+              ${badgeHtml}
+              <span class="source-tag">${esc(v.source)}</span>
+            </div>
+            <h3 class="job-title">${esc(v.title)}</h3>
+            <div class="job-company">🏢 ${esc(v.company)}</div>
+            <div class="job-faculty">🎓 ${esc(v.primary_faculty)}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="salary-block">${salaryHtml}</div>
+            ${skillsHtml}
+            <div class="card-footer">
+              <span>📍 ${esc(v.city || 'Bakı')}${dateInfo ? ' · ' + dateInfo : ''}</span>
+              <a class="apply-btn" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Müraciət et ↗</a>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    if (list.length > state.limit) {
+      loadBtn.style.display = 'inline-block';
+      loadBtn.textContent = `Daha çox göstər (${list.length - state.limit} qalıb)`;
+    } else {
+      loadBtn.style.display = 'none';
+    }
+  }
+
+  // Event listeners for Tab 1
+  document.getElementById('search-input').addEventListener('input', e => {
+    state.search = e.target.value;
+    state.limit = 24;
+    renderCards();
+  });
+  document.getElementById('source-filter').addEventListener('change', e => {
+    state.source = e.target.value;
+    state.limit = 24;
+    renderCards();
+  });
+  document.getElementById('intern-only').addEventListener('change', e => {
+    state.internOnly = e.target.checked;
+    document.getElementById('intern-toggle-lbl').classList.toggle('checked-emerald', state.internOnly);
+    state.limit = 24;
+    renderCards();
+  });
+  document.getElementById('salary-only').addEventListener('change', e => {
+    state.salaryOnly = e.target.checked;
+    document.getElementById('salary-toggle-lbl').classList.toggle('checked-amber', state.salaryOnly);
+    state.limit = 24;
+    renderCards();
+  });
+  document.getElementById('load-more-btn').addEventListener('click', () => {
+    state.limit += 24;
+    renderCards();
+  });
+  document.getElementById('reset-filters').addEventListener('click', () => {
+    state.faculty = 'ALL';
+    state.source = 'ALL';
+    state.search = '';
+    state.internOnly = false;
+    state.salaryOnly = false;
+    state.limit = 24;
+    document.getElementById('search-input').value = '';
+    document.getElementById('source-filter').value = 'ALL';
+    document.getElementById('intern-only').checked = false;
+    document.getElementById('salary-only').checked = false;
+    document.getElementById('intern-toggle-lbl').classList.remove('checked-emerald');
+    document.getElementById('salary-toggle-lbl').classList.remove('checked-amber');
+    renderFacultyPills();
+    renderCards();
+  });
+
+  renderFacultyPills();
+  renderCards();
+
+  // ===================== TAB 2: ACADEMIC STAFF & DEANS =====================
+  let skillsChart = null;
+  let empChart = null;
+
+  function computeTopSkills(subset) {
+    const counts = {};
+    subset.forEach(v => {
+      (v.badges || '').split(',').map(s => s.trim()).filter(Boolean).forEach(sk => {
+        counts[sk] = (counts[sk] || 0) + 1;
+      });
+    });
+    return Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  }
+
+  function computeTopEmployers(subset) {
+    const counts = {};
+    subset.forEach(v => {
+      const c = (v.company || '').trim();
+      if (!c || c.toLowerCase() === 'company' || c.toLowerCase() === 'gizli') return;
+      counts[c] = (counts[c] || 0) + 1;
+    });
+    return Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  }
+
+  function updateAcademicView(selectedFac) {
+    const subset = selectedFac === 'ALL'
+      ? vacancies
+      : vacancies.filter(v => v.primary_faculty === selectedFac);
+
+    const internCount = subset.filter(v => v.is_intern_junior).length;
+    const salVals = subset.map(v => v.salary_mid).filter(x => x !== null && !isNaN(x)).sort((a, b) => a - b);
+    const med = salVals.length ? salVals[Math.floor(salVals.length / 2)] : null;
+    const discPct = subset.length ? Math.round((salVals.length / subset.length) * 100) : 0;
+
+    document.getElementById('academic-kpis').innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">Aktiv Vakansiya</div>
+        <div class="kpi-value">${fmtNum(subset.length)}</div>
+        <div class="kpi-sub">${selectedFac === 'ALL' ? 'Bütün 5 AzTU fakültəsi' : esc(selectedFac)}</div>
+      </div>
+      <div class="kpi-card emerald">
+        <div class="kpi-label">Təcrübə / Junior İmkanı</div>
+        <div class="kpi-value">${fmtNum(internCount)}</div>
+        <div class="kpi-sub">Ümumi elanların ${subset.length ? Math.round((internCount / subset.length) * 100) : 0}%-i</div>
+      </div>
+      <div class="kpi-card accent">
+        <div class="kpi-label">Median Əməkhaqqı</div>
+        <div class="kpi-value">${med ? fmtNum(med) + ' AZN' : '—'}</div>
+        <div class="kpi-sub">Əməkhaqqı qeyd olunanlar: n=${salVals.length}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Əməkhaqqı Göstərilən Elanlar</div>
+        <div class="kpi-value">${discPct}%</div>
+        <div class="kpi-sub">${salVals.length} vakansiyada əməkhaqqı qeyd olunub</div>
+      </div>
+    `;
+
+    const topSkills = computeTopSkills(subset).slice(0, 10);
+    const topEmps = computeTopEmployers(subset).slice(0, 10);
+
+    if (typeof Chart !== 'undefined') {
+      if (skillsChart) skillsChart.destroy();
+      skillsChart = new Chart(document.getElementById('chart-skills'), {
+        type: 'bar',
+        data: {
+          labels: topSkills.map(x => x[0]),
+          datasets: [{
+            label: 'Vakansiya sayı',
+            data: topSkills.map(x => x[1]),
+            backgroundColor: '#0077B6',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, ticks: { precision: 0 } },
+            y: { ticks: { autoSkip: false, font: { size: 12 } } }
+          }
+        }
+      });
+
+      if (empChart) empChart.destroy();
+      empChart = new Chart(document.getElementById('chart-employers'), {
+        type: 'bar',
+        data: {
+          labels: topEmps.map(x => wrapLabel(x[0], 22)),
+          datasets: [{
+            label: 'Vakansiya sayı',
+            data: topEmps.map(x => x[1]),
+            backgroundColor: '#0B2545',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { title: formatTooltipTitle } }
+          },
+          scales: {
+            x: { beginAtZero: true, ticks: { precision: 0 } },
+            y: { ticks: { autoSkip: false, font: { size: 11.5 } } }
+          }
+        }
+      });
+    }
+  }
+
+  function initAcademicTab() {
+    const sel = document.getElementById('academic-faculty-select');
+    sel.innerHTML = `<option value="ALL">Bütün AzTU Fakültələri (Ümumi)</option>` +
+      facNames.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+
+    sel.addEventListener('change', e => updateAcademicView(e.target.value));
+    updateAcademicView('ALL');
+
+    // Populate Faculty Alignment Matrix
+    const tbody = document.getElementById('faculty-matrix-body');
+    const sortedFacs = [...facStats].sort((a, b) => b.total - a.total);
+    tbody.innerHTML = sortedFacs.map(f => {
+      const sub = vacancies.filter(v => v.primary_faculty === f.faculty);
+      const top3 = computeTopSkills(sub).slice(0, 3).map(x => `${x[0]} (${x[1]})`).join(', ') || '—';
+      const iqrStr = (f.q25 && f.q75) ? `${fmtNum(f.q25)}–${fmtNum(f.q75)} AZN` : '—';
+      return `
+        <tr>
+          <td><strong>${esc(f.faculty)}</strong></td>
+          <td class="num">${fmtNum(f.total)}</td>
+          <td class="num" style="color:var(--emerald);">${fmtNum(f.intern_junior)}</td>
+          <td class="num">${f.median_salary ? fmtNum(f.median_salary) + ' AZN' : '—'} <span style="font-weight:400;color:var(--muted);font-size:11.5px;">(n=${f.disclosed_n})</span></td>
+          <td class="num">${iqrStr}</td>
+          <td>${esc(top3)}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // ===================== TAB 3: EXECUTIVE / RECTOR =====================
+  function initExecutiveTab() {
+    const dedupPct = meta.total_raw ? Math.round(((meta.total_raw - meta.total_unique) / meta.total_raw) * 100) : 0;
+    const discPct = meta.total_aztu ? Math.round((meta.total_disclosed / meta.total_aztu) * 100) : 0;
+
+    document.getElementById('exec-kpis').innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">Toplanmış İlkin Baza</div>
+        <div class="kpi-value">${fmtNum(meta.total_raw)}</div>
+        <div class="kpi-sub">3 portal · ${dedupPct}% dublikat təmizlənib → ${fmtNum(meta.total_unique)} unikal</div>
+      </div>
+      <div class="kpi-card accent">
+        <div class="kpi-label">AzTU İxtisaslarına Uyğun</div>
+        <div class="kpi-value">${fmtNum(meta.total_aztu)}</div>
+        <div class="kpi-sub">Yalnız universitet ixtisaslarına uyğun vakansiyalar</div>
+      </div>
+      <div class="kpi-card emerald">
+        <div class="kpi-label">Təcrübə və Başlanğıc (Junior) İmkanları</div>
+        <div class="kpi-value">${fmtNum(meta.total_intern)}</div>
+        <div class="kpi-sub">Tələbə və yeni məzunlar üçün birbaşa fürsətlər</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">AzTU Sektor Median Əməkhaqqısı</div>
+        <div class="kpi-value">${meta.overall_median ? fmtNum(meta.overall_median) + ' AZN' : '—'}</div>
+        <div class="kpi-sub">Əməkhaqqı qeyd olunan elanların payı: ${discPct}% (n=${fmtNum(meta.total_disclosed)})</div>
+      </div>
+    `;
+
+    const sortedFacs = [...facStats].sort((a, b) => b.total - a.total);
+    if (typeof Chart !== 'undefined') {
+      new Chart(document.getElementById('chart-exec-fac'), {
+        type: 'bar',
+        data: {
+          labels: sortedFacs.map(f => wrapLabel(f.faculty, 22)),
+          datasets: [
+            { label: 'Təcrübəli', data: sortedFacs.map(f => f.total - f.intern_junior), backgroundColor: '#0B2545', borderRadius: 5 },
+            { label: 'Təcrübə / Junior', data: sortedFacs.map(f => f.intern_junior), backgroundColor: '#059669', borderRadius: 5 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { left: 4, right: 12 } },
+          plugins: {
+            tooltip: { callbacks: { title: formatTooltipTitle } }
+          },
+          scales: {
+            x: { stacked: true, beginAtZero: true },
+            y: { stacked: true, ticks: { autoSkip: false, font: { size: 12 } } }
+          }
+        }
+      });
+
+      const bySal = [...facStats].sort((a, b) => (b.median_salary || 0) - (a.median_salary || 0));
+      new Chart(document.getElementById('chart-exec-salary'), {
+        type: 'bar',
+        data: {
+          labels: bySal.map(f => {
+            const wrapped = wrapLabel(f.faculty, 22);
+            const tag = `(n=${f.disclosed_n})`;
+            return Array.isArray(wrapped) ? [...wrapped, tag] : [wrapped, tag];
+          }),
+          datasets: [{
+            label: 'Median Əməkhaqqı (AZN)',
+            data: bySal.map(f => f.median_salary || 0),
+            backgroundColor: '#0077B6',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { left: 4, right: 12 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { title: formatTooltipTitle } }
+          },
+          scales: {
+            x: { beginAtZero: true },
+            y: { ticks: { autoSkip: false, font: { size: 12 } } }
+          }
+        }
+      });
+    }
+
+    // Top 12 Corporate Partners
+    const empMap = {};
+    vacancies.forEach(v => {
+      const c = (v.company || '').trim();
+      if (!c || c.toLowerCase() === 'company' || c.toLowerCase() === 'gizli') return;
+      if (!empMap[c]) empMap[c] = { name: c, total: 0, intern: 0, facs: {} };
+      empMap[c].total += 1;
+      if (v.is_intern_junior) empMap[c].intern += 1;
+      empMap[c].facs[v.primary_faculty] = (empMap[c].facs[v.primary_faculty] || 0) + 1;
+    });
+
+    const topPartners = Object.values(empMap).sort((a, b) => b.total - a.total).slice(0, 12);
+    document.getElementById('mou-table-body').innerHTML = topPartners.map((e, idx) => {
+      const topFacs = Object.entries(e.facs)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 2)
+        .map(x => `${x[0]} (${x[1]})`)
+        .join(' · ');
+      return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${esc(e.name)}</strong></td>
+          <td class="num">${e.total}</td>
+          <td class="num" style="color:${e.intern > 0 ? 'var(--emerald)' : 'var(--muted)'};">${e.intern}</td>
+          <td>${esc(topFacs)}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+})();
+</script>
+</body>
+</html>
